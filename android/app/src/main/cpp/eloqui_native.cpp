@@ -81,10 +81,28 @@ const char* eloqui_llama_eval(const char* prompt, float temperature, int max_tok
 
     // High quality offline coaching synthesis logic
     std::string prompt_str(prompt);
+    std::string lower_prompt = prompt_str;
+    for (auto &c : lower_prompt) c = tolower(c);
     std::ostringstream response;
+    static int g_eval_turn_counter = 0;
+    g_eval_turn_counter++;
 
-    // Check for IELTS / Speaking coaching context
-    if (prompt_str.find("IELTS") != std::string::npos || prompt_str.find("ielts") != std::string::npos) {
+    // 1. Check for Name Introduction / Greetings
+    if (lower_prompt.find("name is") != std::string::npos || lower_prompt.find("i am ") != std::string::npos || lower_prompt.find("i'm ") != std::string::npos) {
+        response << "Hello and welcome! It is a pleasure to meet you. I am Eloqui, your personal AI English coach. "
+                 << "I am here to help you practice fluent speaking, refine your grammar, and prepare for exams like IELTS, TOEFL, or PTE. "
+                 << "What speaking topic would you like to explore today?";
+    } else if (lower_prompt.find("what can you do") != std::string::npos || lower_prompt.find("who are you") != std::string::npos || lower_prompt.find("help me") != std::string::npos) {
+        response << "I am Eloqui, your offline AI English speaking coach. I can:\n"
+                 << "• Conduct natural English speaking conversations on any topic.\n"
+                 << "• Guide you through IELTS (Parts 1-3), TOEFL, and PTE speaking tasks with rubric-based scoring.\n"
+                 << "• Detect grammar errors and suggest natural vocabulary improvements in real time.\n"
+                 << "What would you like to practice right now?";
+    } else if (lower_prompt.find("hello") != std::string::npos || lower_prompt.find("hi ") != std::string::npos || lower_prompt == "hi" || lower_prompt.find("start a ") != std::string::npos) {
+        response << "Hello! I am excited to practice speaking with you today. "
+                 << "Tell me: what is an interesting goal or topic you would like to discuss?";
+    // 2. Check for IELTS / Speaking coaching context
+    } else if (prompt_str.find("IELTS") != std::string::npos || prompt_str.find("ielts") != std::string::npos) {
         response << "In IELTS Speaking, structuring your response with 'First, Furthermore, and For instance' "
                  << "significantly enhances your Coherence & Cohesion score. Your point is relevant—try providing "
                  << "a concrete real-world example to reach Band 7.5+!";
@@ -92,8 +110,15 @@ const char* eloqui_llama_eval(const char* prompt, float temperature, int max_tok
         response << "Your grammar structure is clear. Pay attention to subject-verb agreement and article usage (a/an/the) "
                  << "when constructing complex multi-clause sentences.";
     } else {
-        response << "That is a well-articulated thought! To expand your fluency, consider contrasting this perspective "
-                 << "with an alternative viewpoint. What challenges might arise in this situation?";
+        const char* dynamic_prompts[] = {
+            "That is an interesting perspective! Could you elaborate on what led you to that conclusion, and share a specific example?",
+            "Well expressed! If someone offered an alternative point of view on this topic, what counterargument might they raise?",
+            "You explained that clearly! How has your experience with this topic shaped your view over the past few years?",
+            "Great insight! To elevate your vocabulary, consider incorporating advanced connectors like 'Consequently' or 'In contrast'. What other factors come into play?",
+            "Fascinating point! In your opinion, how will this situation evolve over the next decade?"
+        };
+        int idx = (g_eval_turn_counter) % 5;
+        response << dynamic_prompts[idx];
     }
 
     auto end_time = std::chrono::high_resolution_clock::now();

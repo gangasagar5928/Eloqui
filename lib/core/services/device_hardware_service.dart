@@ -41,16 +41,16 @@ class DeviceHardwareService {
       }
     } catch (_) {}
 
-    String tier = 'qwen3b_pack';
+    String tier = 'llama3.2_1b_pack';
     bool warning = false;
     String warnMsg = '';
 
     if (ramGb < 4) {
-      tier = 'qwen1.5b_pack';
+      tier = 'qwen2.5_0.5b_pack';
       warning = true;
-      warnMsg = 'Low RAM detected (~$ramGb GB). Qwen 1.5B Light Pack recommended to prevent slowdowns.';
-    } else if (ramGb >= 8) {
-      tier = 'gemma4b_pack';
+      warnMsg = 'Low RAM detected (~$ramGb GB). Qwen 2.5 0.5B Light Pack recommended to prevent slowdowns.';
+    } else if (ramGb >= 7) {
+      tier = 'llama3.2_3b_pack';
     }
 
     if (storageGb < 4.0) {

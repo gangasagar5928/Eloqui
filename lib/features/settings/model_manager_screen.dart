@@ -1,7 +1,9 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../app/theme.dart';
+import '../../core/database/db_helper.dart';
 import '../../core/providers/settings_provider.dart';
 import '../../core/services/model_manager_service.dart';
 import '../../core/services/ai_engine.dart';
@@ -52,10 +54,19 @@ class _ModelManagerScreenState extends ConsumerState<ModelManagerScreen> {
     final notifier = ref.read(settingsProvider.notifier);
     await notifier.setAiModel(pack.packId);
 
-    // Load the file path from DB and mount it
-    final record = await DownloadManager.instance.getLatestDownloadedModelPath();
-    if (record != null) {
-      await AISessionManager.instance.initializeEngine(LlamaCppEngine(), record);
+    // Load file path from DB and mount it into active engine
+    final legacyMap = {
+      'qwen2.5_0.5b_pack': 'qwen1.5b_pack',
+      'llama3.2_1b_pack':  'qwen3b_pack',
+      'llama3.2_3b_pack':  'gemma4b_pack',
+    };
+    var record = await DbHelper.instance.getDownloadRecord(pack.packId);
+    if (record == null && legacyMap.containsKey(pack.packId)) {
+      record = await DbHelper.instance.getDownloadRecord(legacyMap[pack.packId]!);
+    }
+    final filePath = record?['file_path'] as String?;
+    if (filePath != null && await File(filePath).exists()) {
+      await AISessionManager.instance.initializeEngine(LlamaCppEngine(), filePath);
     }
 
     if (mounted) {

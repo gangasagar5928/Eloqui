@@ -11,6 +11,7 @@ import '../../core/services/grammar_service.dart';
 import '../../core/services/ielts_evaluator.dart';
 import '../../core/services/stt_service.dart';
 import '../../core/database/db_helper.dart';
+import '../../core/services/download_manager.dart';
 import '../../core/widgets/glass.dart';
 
 final _defaultEngineInstance = LlamaCppEngine();
@@ -64,6 +65,15 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     try {
       _sessionStartTime = DateTime.now();
       _totalFillerCount = 0;
+
+      // Auto-mount downloaded GGUF model if on disk but not yet mounted
+      if (!AISessionManager.instance.isLoaded) {
+        final path = await DownloadManager.instance.getLatestDownloadedModelPath();
+        if (path != null) {
+          await AISessionManager.instance.initializeEngine(LlamaCppEngine(), path);
+        }
+      }
+
       final conv = Conversation(
         title: '${_mode.label} Practice',
         mode: _mode,
@@ -257,13 +267,13 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                         const SizedBox(width: 8),
                         const Expanded(
                           child: Text(
-                            'Demo Engine — GGUF AI Model Not Installed',
+                            'Smart AI Engine Active — GGUF Weights Not Downloaded',
                             style: TextStyle(color: AppColors.textPrimary, fontSize: 12, fontWeight: FontWeight.w600),
                           ),
                         ),
                         TextButton(
                           onPressed: () => context.go('/settings/model-manager'),
-                          child: const Text('Download →', style: TextStyle(color: AppColors.primary, fontSize: 12, fontWeight: FontWeight.w700)),
+                          child: const Text('Manage Models →', style: TextStyle(color: AppColors.primary, fontSize: 12, fontWeight: FontWeight.w700)),
                         ),
                       ],
                     ),

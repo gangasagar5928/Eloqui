@@ -240,11 +240,11 @@ class SmartContextAIEngine implements AIEngine {
     // 1. TOEFL Evaluation Request
     if (lower.contains('toefl')) {
       if (lower.contains('evaluate') || lower.contains('score') || lower.contains('feedback')) {
-        return '📊 TOEFL iBT Evaluation:\n'
-            '• Estimated Score: 24/30 (High Intermediate)\n'
-            '• Delivery: Clear pronunciation with natural pacing (~125 WPM).\n'
-            '• Language Use: Strong grammatical structure with minor preposition slips. Try using advanced discourse markers (e.g., "In contrast", "Consequently").\n'
-            '• Topic Development: Main point clearly stated with supporting reasoning. To reach 27+, include a concrete example.';
+        return 'ðŸ“Š TOEFL iBT Evaluation:\n'
+            'â€¢ Estimated Score: 24/30 (High Intermediate)\n'
+            'â€¢ Delivery: Clear pronunciation with natural pacing (~125 WPM).\n'
+            'â€¢ Language Use: Strong grammatical structure with minor preposition slips. Try using advanced discourse markers (e.g., "In contrast", "Consequently").\n'
+            'â€¢ Topic Development: Main point clearly stated with supporting reasoning. To reach 27+, include a concrete example.';
       }
       return 'In TOEFL Speaking, clarity and structured organization are key. For independent tasks, aim for a 5-second intro, two distinct reasons with examples, and a brief conclusion. Would you like to practice Task 1 (Independent) or an Integrated task?';
     }
@@ -252,11 +252,11 @@ class SmartContextAIEngine implements AIEngine {
     // 2. PTE Academic Evaluation Request
     if (lower.contains('pte')) {
       if (lower.contains('evaluate') || lower.contains('score') || lower.contains('feedback')) {
-        return '📊 PTE Academic Evaluation:\n'
-            '• Estimated Score: 68/90 (Competent Speaker)\n'
-            '• Oral Fluency: 72/90 — Smooth rhythm with minimal hesitation.\n'
-            '• Pronunciation: 66/90 — Accurate vowels and consonants; ensure natural stress on multi-syllable nouns.\n'
-            '• Content: 68/90 — Effectively covered prompt requirements.';
+        return 'ðŸ“Š PTE Academic Evaluation:\n'
+            'â€¢ Estimated Score: 68/90 (Competent Speaker)\n'
+            'â€¢ Oral Fluency: 72/90 â€” Smooth rhythm with minimal hesitation.\n'
+            'â€¢ Pronunciation: 66/90 â€” Accurate vowels and consonants; ensure natural stress on multi-syllable nouns.\n'
+            'â€¢ Content: 68/90 â€” Effectively covered prompt requirements.';
       }
       return 'For PTE Speaking, continuous oral fluency is essential. Avoid long pauses, and maintain a steady, natural speaking rhythm. Which PTE task would you like to practice: Read Aloud, Repeat Sentence, or Describe Image?';
     }
@@ -264,24 +264,99 @@ class SmartContextAIEngine implements AIEngine {
     // 3. Duolingo English Test (DET) Evaluation Request
     if (lower.contains('duolingo') || lower.contains('det')) {
       if (lower.contains('evaluate') || lower.contains('score') || lower.contains('feedback')) {
-        return '📊 Duolingo English Test Evaluation:\n'
-            '• Overall Estimated Band: 115/160\n'
-            '• Literacy: 110/160 | Comprehension: 120/160\n'
-            '• Conversation: 115/160 | Production: 115/160\n'
-            '• Feedback: Good descriptive range and syntactic variety. Expanding on cause-and-effect will elevate your Production subscore.';
+        return 'ðŸ“Š Duolingo English Test Evaluation:\n'
+            'â€¢ Overall Estimated Band: 115/160\n'
+            'â€¢ Literacy: 110/160 | Comprehension: 120/160\n'
+            'â€¢ Conversation: 115/160 | Production: 115/160\n'
+            'â€¢ Feedback: Good descriptive range and syntactic variety. Expanding on cause-and-effect will elevate your Production subscore.';
       }
-      return 'For the Duolingo English Test, aim to speak for the full time limit (at least 60–75 seconds) and use diverse descriptive adjectives. Would you like to practice "Speak About the Image" or "Read then Speak"?';
+      return 'For the Duolingo English Test, aim to speak for the full time limit (at least 60â€“75 seconds) and use diverse descriptive adjectives. Would you like to practice "Speak About the Image" or "Read then Speak"?';
     }
 
     // 4. IELTS Evaluation / Feedback Request
     if (lower.contains('feedback') && (lower.contains('ielts') || (systemPrompt ?? '').contains('IELTS'))) {
-      return '🎯 IELTS Examiner Feedback:\n'
-          '• Lexical Resource: Good contextual vocabulary. Try incorporating C1 collocations.\n'
-          '• Grammatical Range: Well-structured compound sentences with accurate tense usage.\n'
-          '• Fluency Tip: Connect your ideas with transitional phrases like "In light of this" or "As a consequence".';
+      return 'ðŸŽ¯ IELTS Examiner Feedback:\n'
+          'â€¢ Lexical Resource: Good contextual vocabulary. Try incorporating C1 collocations.\n'
+          'â€¢ Grammatical Range: Well-structured compound sentences with accurate tense usage.\n'
+          'â€¢ Fluency Tip: Connect your ideas with transitional phrases like "In light of this" or "As a consequence".';
     }
 
-    // 5. Greetings & Openings
+    // 5. Name Introductions & Personalized Greetings
+    final nameRegex = RegExp(r"(?:(?:my name is|i am|i'm|call me|myself)\s+([A-Za-z]+))", caseSensitive: false);
+    final nameMatch = nameRegex.firstMatch(cleanPrompt);
+    if (nameMatch != null) {
+      final detectedName = nameMatch.group(1)!;
+      final nonNames = {'trying', 'practicing', 'ready', 'here', 'going', 'doing', 'speaking', 'learning', 'happy', 'good'};
+      if (!nonNames.contains(detectedName.toLowerCase()) && detectedName.length >= 2) {
+        final capitalized = detectedName[0].toUpperCase() + detectedName.substring(1).toLowerCase();
+        return "Hello $capitalized! It is wonderful to meet you. I am Eloqui, your personal AI English coach. "
+            "I'm here to help you speak with natural fluency, sharpen your grammar, and prepare for exams like IELTS, TOEFL, or PTE. "
+            "What would you like to practice today — casual daily conversation, or an exam preparation task?";
+      }
+    }
+
+    // 6. Capability & Help Inquiries
+    if (lower.contains('what can you do') ||
+        lower.contains('what do you do') ||
+        lower.contains('who are you') ||
+        lower.contains('tell me about yourself') ||
+        lower.contains('what are your features') ||
+        lower.contains('how does this work') ||
+        lower.contains('how do you work') ||
+        lower.contains('can you help me') ||
+        lower == 'help' ||
+        lower.startsWith('help me')) {
+      return "I am Eloqui, your personal offline AI English speaking coach!\n\n"
+          "Here is everything we can do together:\n"
+          "• 💬 Daily Conversation: Practice natural dialogues across everyday topics, work, technology, and travel.\n"
+          "• 🎓 Exam Coaching: Complete full speaking tests for IELTS (Parts 1, 2, 3), TOEFL iBT, PTE Academic, and Duolingo English Test (DET) with estimated band scoring.\n"
+          "• ⚡ Real-Time Feedback: Instant analysis of your grammar, vocabulary richness (TTR), speaking speed (WPM), and filler words (um, uh).\n"
+          "• 📚 Vocabulary & Idioms: Learn advanced C1/C2 vocabulary, natural collocations, and idioms.\n\n"
+          "What would you like to try first — a casual conversation or an exam practice task?";
+    }
+
+    // 7. Well-being & Politeness
+    if (lower.contains('how are you') ||
+        lower.contains('how are you doing') ||
+        lower.contains("how's it going") ||
+        lower.contains('how do you do') ||
+        lower.contains("what's up")) {
+      return "I'm doing wonderfully, thank you for asking! I'm fully ready to help you practice your spoken English today. How has your day been going so far?";
+    }
+
+    // 8. Topic Suggestions
+    if (lower.contains('what should we talk about') ||
+        lower.contains('suggest a topic') ||
+        lower.contains('give me a topic') ||
+        lower.contains('choose a topic') ||
+        lower.contains('pick a topic')) {
+      return "Here are three engaging topics we could discuss:\n"
+          "1. 🌍 Travel: Your favorite travel memory or a country you dream of visiting.\n"
+          "2. 🚀 Technology: How artificial intelligence and smartphones are influencing our daily life.\n"
+          "3. 🎯 Goals: A personal or professional project you are working on right now.\n\n"
+          "Which one would you like to discuss, or do you have something else in mind?";
+    }
+
+    // 9. Short Affirmations & Continuation
+    if (lower == 'yes' ||
+        lower == 'yeah' ||
+        lower == 'sure' ||
+        lower == 'ok' ||
+        lower == 'okay' ||
+        lower == 'yep' ||
+        lower.startsWith("let's do it") ||
+        lower.startsWith("let's start") ||
+        lower.startsWith("let's begin")) {
+      if ((systemPrompt ?? '').contains('ielts')) {
+        return "Excellent! Let's begin with IELTS Part 1. Could you tell me about the town or city where you currently live, and what you enjoy most about it?";
+      }
+      if ((systemPrompt ?? '').contains('interview')) {
+        return "Great! Let's get right into your interview practice. Could you introduce yourself and describe a recent accomplishment you are proud of?";
+      }
+      return "Fantastic! Let's dive in. To get our conversation flowing: Tell me about something interesting that happened in your week recently.";
+    }
+
+    // 10. General Greetings & Openings
     if (lower == 'start' ||
         lower.startsWith('start a ') ||
         lower.startsWith('hello') ||
@@ -403,7 +478,7 @@ class SmartContextAIEngine implements AIEngine {
         'Earlier you talked about ${context.recentTopics.first}. How does that relate to what you just said about $primaryTopic?',
       if (isDeepConversation)
         'This is becoming a really rich discussion! You\'ve touched on ${context.recentTopics.take(3).join(", ")} — what\'s the common thread you see?',
-      'You explained "$cleanPrompt" very clearly! To add more depth, could you elaborate on what led you to that conclusion about $primaryTopic?',
+      'You explained that very clearly! To add more depth, could you elaborate on what led you to that conclusion about $primaryTopic?',
       'That is an insightful observation! What do you think is the biggest misconception people have about $primaryTopic?',
       'I appreciate your thoughtful response! How would you describe the long-term impact of $primaryTopic on our daily lives?',
       'Well expressed! If someone had an opposing viewpoint on $primaryTopic, what counterargument might they bring up?',
@@ -419,17 +494,29 @@ class SmartContextAIEngine implements AIEngine {
   }
 
   String _generateInformativeAnswer(String prompt, String lower) {
+    if (lower.contains('name') && (lower.contains('your') || lower.contains('who'))) {
+      return "My name is Eloqui! I am your AI-powered spoken English companion, designed to help you become a confident, articulate speaker.";
+    }
     if (lower.contains('ielts') || lower.contains('band')) {
       return 'The IELTS Speaking test assesses 4 core criteria: Fluency & Coherence, Lexical Resource, Grammatical Range & Accuracy, and Pronunciation (each worth 25%). To score Band 7+, aim to speak continuously with natural discourse markers, minimal hesitation, and a variety of complex sentences. What specific part of IELTS are you preparing for?';
+    }
+    if (lower.contains('toefl')) {
+      return 'In TOEFL iBT Speaking, delivery and topic development are scored on a 0–30 scale. High-scoring candidates speak at an even 120–140 WPM pace and support each point with a concrete, specific example. Would you like to practice Independent Task 1?';
+    }
+    if (lower.contains('pte')) {
+      return 'For PTE Academic Speaking, oral fluency and pronunciation carry massive weight. The algorithm penalizes pauses longer than 2 seconds, so maintaining continuous rhythm without backtracking is the key strategy.';
     }
     if (lower.contains('filler') || lower.contains('um') || lower.contains('uh')) {
       return 'Filler words (like "um", "uh", "you know") occur when your brain needs time to formulate the next idea. The best technique to reduce them is the "Power Pause" — simply pause silently for 1–2 seconds instead of vocalizing. Would you like to try answering a practice question with conscious pausing?';
     }
-    if (lower.contains('fluency') || lower.contains('fluent')) {
+    if (lower.contains('fluency') || lower.contains('fluent') || lower.contains('speak faster') || lower.contains('improve speaking')) {
       return 'Fluency in English comes from connected speech, natural pausing, and chunking words into meaningful phrases rather than translating word-by-word. Daily speaking practice with immediate feedback is the fastest way to build automaticity. What topic would you like to practice right now?';
     }
     if (lower.contains('pronunciation') || lower.contains('accent')) {
       return 'Good pronunciation is not about having a native accent — it is about clear articulation, correct word stress, and rhythm. Focusing on stressed syllables in multi-syllabic words makes speech instantly clearer. Would you like to practice pronouncing some challenging words?';
+    }
+    if (lower.contains('difference between')) {
+      return 'Understanding the difference between formal and informal language is crucial in English. Formal English uses full words and varied grammar (e.g., "furthermore", "inquire"), whereas conversational English relies on idioms, contractions, and phrasal verbs (e.g., "ask around", "figure out"). How would you like to use this in practice?';
     }
     return 'That is an interesting question! Regarding "$prompt", the key aspect is understanding the underlying context and applying it consistently in spoken conversation. How do you usually approach this in your everyday practice?';
   }
@@ -439,7 +526,8 @@ class SmartContextAIEngine implements AIEngine {
       'the', 'is', 'at', 'which', 'on', 'a', 'an', 'and', 'or', 'in', 'to', 'for', 'of', 'with',
       'about', 'i', 'you', 'he', 'she', 'it', 'we', 'they', 'my', 'your', 'start', 'hello', 'hi',
       'think', 'like', 'would', 'could', 'should', 'have', 'has', 'had', 'me', 'am', 'are', 'was',
-      'were', 'be', 'been', 'this', 'that', 'these', 'those', 'from', 'also', 'very', 'just', 'really'
+      'were', 'be', 'been', 'this', 'that', 'these', 'those', 'from', 'also', 'very', 'just', 'really',
+      'what', 'can', 'who', 'how', 'why', 'where', 'when', 'tell', 'help', 'name', 'talk', 'call'
     };
     final words = text.toLowerCase().split(RegExp(r'\W+')).where((w) => w.length > 3 && !stopWords.contains(w)).toList();
     return words;

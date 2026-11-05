@@ -76,6 +76,8 @@ class NativeFFIBridge {
       'In IELTS Speaking, structuring',
       'Your grammar structure is clear',
       'That is a well-articulated thought',
+      'Hello and welcome! It is a pleasure',
+      'offline AI English speaking coach',
     ];
     return stubPatterns.any((p) => response.contains(p));
   }

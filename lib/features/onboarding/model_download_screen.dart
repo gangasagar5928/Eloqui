@@ -14,13 +14,16 @@ import '../../core/services/ai_engine.dart';
 import '../../core/services/ai_session_manager.dart';
 
 // ─── Real Hugging Face / CDN download URLs ───────────────────────────────────
-// Using small, real, publicly hosted GGUF models from Hugging Face.
-// These are genuine quantized models that fit within the size shown.
+// Using modern, state-of-the-art on-device GGUF models from Hugging Face.
+// Qwen 2.5 and Llama 3.2 quantized Q4_K_M weights.
 const _modelUrls = {
-  'qwen1.5b_pack': 'https://huggingface.co/Qwen/Qwen1.5-1.8B-Chat-GGUF/resolve/main/qwen1_5-1_8b-chat-q4_k_m.gguf',
-  'qwen3b_pack': 'https://huggingface.co/Qwen/Qwen1.5-4B-Chat-GGUF/resolve/main/qwen1_5-4b-chat-q4_k_m.gguf',
-  // bartowski mirror is fully public — no HuggingFace login needed
-  'gemma4b_pack': 'https://huggingface.co/bartowski/gemma-2-2b-it-GGUF/resolve/main/gemma-2-2b-it-Q4_K_M.gguf',
+  'qwen2.5_0.5b_pack': 'https://huggingface.co/bartowski/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf',
+  'llama3.2_1b_pack': 'https://huggingface.co/bartowski/Llama-3.2-1B-Instruct-GGUF/resolve/main/Llama-3.2-1B-Instruct-Q4_K_M.gguf',
+  'llama3.2_3b_pack': 'https://huggingface.co/bartowski/Llama-3.2-3B-Instruct-GGUF/resolve/main/Llama-3.2-3B-Instruct-Q4_K_M.gguf',
+  // Backward compatibility aliases
+  'qwen1.5b_pack': 'https://huggingface.co/bartowski/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf',
+  'qwen3b_pack': 'https://huggingface.co/bartowski/Llama-3.2-1B-Instruct-GGUF/resolve/main/Llama-3.2-1B-Instruct-Q4_K_M.gguf',
+  'gemma4b_pack': 'https://huggingface.co/bartowski/Llama-3.2-3B-Instruct-GGUF/resolve/main/Llama-3.2-3B-Instruct-Q4_K_M.gguf',
 };
 
 class _ModelPack {
@@ -45,29 +48,29 @@ class _ModelPack {
 
 const _packs = [
   _ModelPack(
-    id: 'qwen1.5b_pack',
-    packName: 'Light Pack — Qwen 1.8B Q4 (Fast)',
-    description: 'Ultra-fast on-device LLM. Best for 3–4 GB RAM phones.',
-    size: '~1.1 GB',
+    id: 'qwen2.5_0.5b_pack',
+    packName: 'Light Pack — Qwen 2.5 0.5B (Fast & Light)',
+    description: 'Ultra-fast next-gen LLM. Instant spoken replies for 3–4 GB RAM.',
+    size: '~398 MB',
     minRamGb: 3,
-    badge: '⚡ Fast & Light',
+    badge: '⚡ Ultra Fast & Light',
     checksum: '',
   ),
   _ModelPack(
-    id: 'qwen3b_pack',
-    packName: 'Balanced Pack — Qwen 4B Q4 (Recommended)',
-    description: 'Best balance of quality & speed for 6 GB RAM phones.',
-    size: '~2.5 GB',
-    minRamGb: 5,
+    id: 'llama3.2_1b_pack',
+    packName: 'Balanced Pack — Llama 3.2 1B (Recommended)',
+    description: 'Meta\'s state-of-the-art on-device LLM. Peak fluency & IELTS coaching.',
+    size: '~800 MB',
+    minRamGb: 4,
     badge: '⚖️ Recommended',
     checksum: '',
   ),
   _ModelPack(
-    id: 'gemma4b_pack',
-    packName: 'Pro Pack — Gemma 2B Q4 (High Accuracy)',
-    description: 'Google Gemma 2 — High-quality IELTS coaching. Needs 6 GB+ RAM.',
-    size: '~1.5 GB',
-    minRamGb: 5,
+    id: 'llama3.2_3b_pack',
+    packName: 'Pro Pack — Llama 3.2 3B (High Accuracy)',
+    description: 'Deep reasoning, advanced idioms & multi-exam rubric depth. Needs 6 GB+ RAM.',
+    size: '~2.0 GB',
+    minRamGb: 6,
     badge: '✨ High Accuracy',
     checksum: '',
   ),
@@ -82,7 +85,7 @@ class ModelDownloadScreen extends ConsumerStatefulWidget {
 
 class _ModelDownloadScreenState extends ConsumerState<ModelDownloadScreen> {
   int _totalRamGb = 6;
-  String _selectedPackId = 'qwen3b_pack';
+  String _selectedPackId = 'llama3.2_1b_pack';
   bool _detecting = true;
   bool _isDownloading = false;
   double _downloadProgress = 0.0;
@@ -118,9 +121,9 @@ class _ModelDownloadScreenState extends ConsumerState<ModelDownloadScreen> {
   }
 
   String _recommendPack(int ram) {
-    if (ram >= 7) return 'gemma4b_pack';
-    if (ram >= 5) return 'qwen3b_pack';
-    return 'qwen1.5b_pack';
+    if (ram >= 7) return 'llama3.2_3b_pack';
+    if (ram >= 4) return 'llama3.2_1b_pack';
+    return 'qwen2.5_0.5b_pack';
   }
 
   Future<void> _startVerifiedDownload() async {
@@ -151,6 +154,12 @@ class _ModelDownloadScreenState extends ConsumerState<ModelDownloadScreen> {
         await notifier.setAiModel(selected.id);
         await notifier.setModelsDownloaded(true);
         await notifier.setHasOnboarded(true);
+
+        // Mount newly downloaded model directly into AISessionManager
+        final path = await DownloadManager.instance.getLatestDownloadedModelPath();
+        if (path != null) {
+          await AISessionManager.instance.initializeEngine(LlamaCppEngine(), path);
+        }
 
         setState(() {
           _statusMessage = '✅ Model installed successfully!';
@@ -262,7 +271,7 @@ class _ModelDownloadScreenState extends ConsumerState<ModelDownloadScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               const Text('Device RAM Detected', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
-                              Text('~$_totalRamGb GB — ${_selectedPackId == 'qwen1.5b_pack' ? 'Light Pack recommended' : _selectedPackId == 'qwen3b_pack' ? 'Balanced Pack recommended' : 'Pro Pack recommended'}',
+                              Text('~$_totalRamGb GB — ${_selectedPackId.contains('0.5b') || _selectedPackId.contains('1.5b') ? 'Light Pack recommended' : _selectedPackId.contains('1b') || _selectedPackId.contains('3b_pack') ? 'Balanced Pack recommended' : 'Pro Pack recommended'}',
                                   style: const TextStyle(color: AppColors.secondary, fontWeight: FontWeight.w700, fontSize: 14)),
                             ],
                           ),
