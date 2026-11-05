@@ -252,14 +252,15 @@ class GlassSurface extends StatelessWidget {
               ),
             ],
       ),
-      // Column + Expanded is a proper Flex layout: the 1px highlight bar is
-      // fixed height and the content fills the rest. The previous StackFit.expand
-      // caused the Scaffold body to collapse to zero height (only the nav bar
-      // was visible).
-      child: Column(
+      child: Stack(
+        fit: StackFit.loose,
         children: [
+          Padding(padding: padding, child: child),
           // Specular highlight along the top edge.
-          SizedBox(
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
             height: 1,
             child: DecoratedBox(
               decoration: BoxDecoration(
@@ -273,9 +274,6 @@ class GlassSurface extends StatelessWidget {
                 ),
               ),
             ),
-          ),
-          Expanded(
-            child: Padding(padding: padding, child: child),
           ),
         ],
       ),
