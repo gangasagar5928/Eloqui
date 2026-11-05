@@ -9,7 +9,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          extendBody: true,
+          extendBody: false,
           body: const Center(child: Text('Body Content')),
           bottomNavigationBar: GlassNavBar(
             selectedIndex: 0,
@@ -23,15 +23,50 @@ void main() {
       ),
     );
 
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
 
     final navBarFinder = find.byType(GlassNavBar);
     expect(navBarFinder, findsOneWidget);
 
     final size = tester.getSize(navBarFinder);
     debugPrint('GlassNavBar size: $size');
-
-    // Bottom nav bar height should be compact (e.g. 50-100px), NOT 600px!
     expect(size.height, lessThan(120.0));
+  });
+
+  testWidgets('GlassSurface inside Expanded Row sizes TextField properly', (tester) async {
+    final controller = TextEditingController();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Row(
+            children: [
+              const SizedBox(width: 44, height: 44),
+              Expanded(
+                child: GlassSurface(
+                  padding: EdgeInsets.zero,
+                  borderRadius: 26,
+                  child: TextField(
+                    controller: controller,
+                    decoration: const InputDecoration(hintText: 'Type here...'),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 44, height: 44),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final textFieldFinder = find.byType(TextField);
+    expect(textFieldFinder, findsOneWidget);
+    final size = tester.getSize(textFieldFinder);
+    debugPrint('TextField size: $size');
+    expect(size.width, greaterThan(200.0));
+    expect(size.height, greaterThan(30.0));
   });
 }

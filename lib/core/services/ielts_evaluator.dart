@@ -272,24 +272,40 @@ class IeltsEvaluator {
 
   double _roundToBand(double score) => (score * 2).round() / 2;
 
-  EndOfSessionCoachReport generateCoachReport(SpeakingAnalysis analysis, List<GrammarCorrection> detectedErrors) {
+  EndOfSessionCoachReport generateCoachReport(SpeakingAnalysis analysis, List<GrammarCorrection> detectedErrors, {String mode = 'General'}) {
     final topMistakes = detectedErrors.map((e) => '${e.rule}: "${e.original}" → "${e.corrected}"').toList();
     if (topMistakes.isEmpty) {
-      topMistakes.add('Great grammar! Focus on expanding your vocabulary range.');
+      topMistakes.add('Great grammar accuracy! Focus on expanding your complex clause variety.');
     }
 
     final words = analysis.transcript.toLowerCase().split(RegExp(r'\W+')).where((w) => w.length > 5).toSet().toList();
-    final newWords = words.isNotEmpty ? words.take(3).toList() : ['articulate', 'nevertheless', 'consequently'];
-    final longWords = words.where((w) => w.length > 7).take(3).toList();
-    final pronWords = longWords.isNotEmpty ? longWords : ['specifically', 'particularly', 'comfortably'];
+    final newWords = words.isNotEmpty ? words.take(4).toList() : ['articulate', 'nevertheless', 'consequently', 'furthermore'];
+    final longWords = words.where((w) => w.length > 7).take(4).toList();
+    final pronWords = longWords.isNotEmpty ? longWords : ['specifically', 'particularly', 'comfortably', 'substantially'];
+
+    // Dynamic personalized next lesson based on actual mode and performance
+    String nextLesson;
+    if (mode.toLowerCase().contains('ielts')) {
+      nextLesson = 'IELTS Part 2 Cue Card: Structure a 2-minute response with introduction, 3 points, and reflection.';
+    } else if (mode.toLowerCase().contains('toefl')) {
+      nextLesson = 'TOEFL Academic Synthesis: Summarize a lecture contrasting two viewpoints in 60 seconds.';
+    } else if (mode.toLowerCase().contains('interview')) {
+      nextLesson = 'Job Interview Simulation: Answer "Describe a challenging situation and how you overcame it" using the STAR method.';
+    } else if (analysis.wpm < 100 && analysis.wpm > 0) {
+      nextLesson = 'Fluency Sprint: Practice continuous 90-second speaking to reach 120–140 WPM pace.';
+    } else if (detectedErrors.isNotEmpty) {
+      nextLesson = 'Targeted Grammar Practice: Mastering ${detectedErrors.first.rule} in spontaneous speech.';
+    } else {
+      nextLesson = 'Advanced Discussion: Exploring modern global trends, cause-and-effect connectors, and idiomatic collocations.';
+    }
 
     return EndOfSessionCoachReport(
       speechErrors: detectedErrors,
       top5Mistakes: topMistakes.take(5).toList(),
       newWordsLearned: newWords,
       pronunciationFocusWords: pronWords,
-      personalizedNextLesson: 'Part 2 Cue Card: Describe an environmental challenge in your city',
-      estimatedPracticeMinutes: 15,
+      personalizedNextLesson: nextLesson,
+      estimatedPracticeMinutes: (analysis.durationSeconds / 60).clamp(5, 30).round(),
     );
   }
 }

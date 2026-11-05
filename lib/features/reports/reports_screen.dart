@@ -1,20 +1,253 @@
 import 'package:flutter/material.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
 import '../../app/theme.dart';
+import '../../core/database/db_helper.dart';
 
-class ReportsScreen extends StatelessWidget {
+class ReportsScreen extends StatefulWidget {
   const ReportsScreen({super.key});
+
+  @override
+  State<ReportsScreen> createState() => _ReportsScreenState();
+}
+
+class _ReportsScreenState extends State<ReportsScreen> {
+  bool _loading = true;
+  List<Map<String, dynamic>> _scores = [];
+  int _totalSpeakingSeconds = 0;
+  int _totalSessions = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadData();
+  }
+
+  Future<void> _loadData() async {
+    try {
+      final scores = await DbHelper.instance.getIeltsScores(limit: 10);
+      final logs = await DbHelper.instance.getDailyLogs(days: 30);
+      int totalSec = 0;
+      int totalSess = 0;
+      for (final l in logs) {
+        totalSec += (l['speaking_seconds'] ?? 0) as int;
+        totalSess += (l['sessions_count'] ?? 0) as int;
+      }
+      if (mounted) {
+        setState(() {
+          _scores = scores;
+          _totalSpeakingSeconds = totalSec;
+          _totalSessions = totalSess;
+          _loading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _exportPdf() async {
+    final pdf = pw.Document();
+
+    pdf.addPage(
+      pw.Page(
+        pageFormat: PdfPageFormat.a4,
+        build: (pw.Context ctx) {
+          return pw.Padding(
+            padding: const pw.EdgeInsets.all(32),
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Row(
+                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                  children: [
+                    pw.Text('Eloqui AI English Evaluation Report',
+                        style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold, color: PdfColors.indigo900)),
+                    pw.Text(DateTime.now().toString().split(' ')[0], style: const pw.TextStyle(fontSize: 12, color: PdfColors.grey700)),
+                  ],
+                ),
+                pw.SizedBox(height: 8),
+                pw.Divider(color: PdfColors.indigo900, thickness: 1.5),
+                pw.SizedBox(height: 16),
+
+                pw.Text('Student Profile & Practice Summary', style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
+                pw.SizedBox(height: 8),
+                pw.Row(
+                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                  children: [
+                    pw.Text('Total Practice Sessions: $_totalSessions'),
+                    pw.Text('Total Speaking Duration: ${_totalSpeakingSeconds ~/ 60} minutes'),
+                  ],
+                ),
+                pw.SizedBox(height: 20),
+
+                pw.Text('Recent Official IELTS Evaluations', style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
+                pw.SizedBox(height: 10),
+
+                if (_scores.isEmpty)
+                  pw.Text('No IELTS practice sessions completed yet. Practice in IELTS Coach to record verified band scores.')
+                else
+                  pw.TableHelper.fromTextArray(
+                    headers: ['Date', 'Part', 'Fluency', 'Lexical', 'Grammar', 'Pron.', 'Overall Band'],
+                    data: _scores.map((s) {
+                      final dt = DateTime.fromMillisecondsSinceEpoch(s['created_at'] as int);
+                      final dateStr = '${dt.month}/${dt.day}';
+                      return [
+                        dateStr,
+                        s['part'] ?? 'Full',
+                        (s['fluency'] as num).toStringAsFixed(1),
+                        (s['lexical'] as num).toStringAsFixed(1),
+                        (s['grammar'] as num).toStringAsFixed(1),
+                        (s['pronunciation'] as num).toStringAsFixed(1),
+                        (s['overall'] as num).toStringAsFixed(1),
+                      ];
+                    }).toList(),
+                    headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, color: PdfColors.white),
+                    headerDecoration: const pw.BoxDecoration(color: PdfColors.indigo800),
+                    cellAlignment: pw.Alignment.center,
+                  ),
+
+                pw.SizedBox(height: 30),
+                pw.Container(
+                  padding: const pw.EdgeInsets.all(12),
+                  decoration: pw.BoxDecoration(
+                    border: pw.Border.all(color: PdfColors.grey400),
+                    borderRadius: const pw.BorderRadius.all(pw.Radius.circular(8)),
+                  ),
+                  child: pw.Text(
+                    'Verification Notice: This performance summary is generated by Eloqui on-device speech processing engine. Scores are evaluated against official British Council / IDP IELTS band criteria for training purposes.',
+                    style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+
+    await Printing.layoutPdf(
+      onLayout: (PdfPageFormat format) async => pdf.save(),
+      name: 'Eloqui_Speaking_Report_${DateTime.now().millisecondsSinceEpoch}.pdf',
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.darkBg,
-      appBar: AppBar(title: const Text('PDF Progress Reports')),
-      body: const Padding(
-        padding: EdgeInsets.all(20),
-        child: Center(
-          child: Text('PDF Reports & Export Hub', style: TextStyle(color: AppColors.textPrimary)),
-        ),
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(
+        title: const Text('Evaluation Reports'),
       ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      gradient: AppColors.gradientPrimary,
+                      borderRadius: BorderRadius.circular(22),
+                    ),
+                    child: Row(
+                      children: [
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Official PDF Progress Report', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 18)),
+                              SizedBox(height: 6),
+                              Text('Export your speaking scores, grammar accuracy, and IELTS band progression to PDF.',
+                                  style: TextStyle(color: Colors.white70, fontSize: 13, height: 1.4)),
+                            ],
+                          ),
+                        ),
+                        ElevatedButton.icon(
+                          onPressed: _exportPdf,
+                          icon: const Icon(Icons.download, size: 18),
+                          label: const Text('Export'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: AppColors.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+
+                  Text('Verified Test History', style: Theme.of(context).textTheme.titleLarge),
+                  const SizedBox(height: 12),
+
+                  if (_scores.isEmpty)
+                    Container(
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: AppColors.darkCard,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: AppColors.darkBorder),
+                      ),
+                      child: const Center(
+                        child: Text(
+                          'No test scores recorded yet. Complete an IELTS or TOEFL practice test to see your history.',
+                          style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    )
+                  else
+                    ..._scores.map((s) {
+                      final dt = DateTime.fromMillisecondsSinceEpoch(s['created_at'] as int);
+                      final overall = ((s['overall'] ?? 0.0) as num).toDouble();
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: AppColors.darkCard,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: AppColors.darkBorder),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: AppColors.primary.withOpacity(0.15),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                'Band ${overall.toStringAsFixed(1)}',
+                                style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w800, fontSize: 15),
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('${s['part'] ?? 'Full'} IELTS Evaluation',
+                                      style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w700, fontSize: 14)),
+                                  const SizedBox(height: 2),
+                                  Text('${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}',
+                                      style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
+                                ],
+                              ),
+                            ),
+                            Text(
+                              'F:${(s['fluency'] as num).toStringAsFixed(1)} L:${(s['lexical'] as num).toStringAsFixed(1)} G:${(s['grammar'] as num).toStringAsFixed(1)} P:${(s['pronunciation'] as num).toStringAsFixed(1)}',
+                              style: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
+                ],
+              ),
+            ),
     );
   }
 }

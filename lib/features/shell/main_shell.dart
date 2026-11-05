@@ -127,7 +127,7 @@ class _MainShellState extends State<MainShell> {
             Expanded(child: widget.child),
           ],
         ),
-        extendBody: true,
+        extendBody: false,
         bottomNavigationBar: _BottomNav(),
       ),
     );

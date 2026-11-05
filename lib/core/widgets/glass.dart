@@ -253,7 +253,7 @@ class GlassSurface extends StatelessWidget {
             ],
       ),
       child: Stack(
-        fit: StackFit.loose,
+        fit: StackFit.passthrough,
         children: [
           Padding(padding: padding, child: child),
           // Specular highlight along the top edge.

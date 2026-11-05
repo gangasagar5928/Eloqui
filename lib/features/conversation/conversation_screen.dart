@@ -50,6 +50,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   bool _isTyping = false;
   Conversation? _conversation;
   List<GrammarCorrection> _lastCorrections = [];
+  final List<GrammarCorrection> _allSessionCorrections = [];
   String _rollingSummary = '';
   EndOfSessionCoachReport? _sessionReport;
   DateTime? _sessionStartTime;
@@ -145,6 +146,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       if (mounted) {
         setState(() {
           _lastCorrections = corrections;
+          _allSessionCorrections.addAll(corrections);
         });
       }
 
@@ -201,7 +203,11 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       pauseCount: pauseCount,
       averageWordConfidence: NativeSttService.instance.lastConfidence,
     );
-    final report = IeltsEvaluator.instance.generateCoachReport(analysis, _lastCorrections);
+    final report = IeltsEvaluator.instance.generateCoachReport(
+      analysis,
+      _allSessionCorrections,
+      mode: _mode.label,
+    );
 
     setState(() {
       _sessionReport = report;
@@ -727,9 +733,12 @@ class _InputBarState extends State<_InputBar> {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: GlassSurface(
-                  padding: EdgeInsets.zero,
-                  borderRadius: 26,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: AppColors.darkCard,
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(color: AppColors.darkBorder),
+                  ),
                   child: TextField(
                     controller: widget.controller,
                     style: const TextStyle(color: AppColors.textPrimary),
