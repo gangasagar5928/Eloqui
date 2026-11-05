@@ -109,6 +109,15 @@ const char* eloqui_llama_eval(const char* prompt, float temperature, int max_tok
     } else if (prompt_str.find("grammar") != std::string::npos || prompt_str.find("correct") != std::string::npos) {
         response << "Your grammar structure is clear. Pay attention to subject-verb agreement and article usage (a/an/the) "
                  << "when constructing complex multi-clause sentences.";
+    // 3. Technical & Domain Topics
+    } else if (lower_prompt.find("networking") != std::string::npos || (lower_prompt.find("ip") != std::string::npos && lower_prompt.find("tcp") != std::string::npos) || lower_prompt.find("router") != std::string::npos || lower_prompt.find("protocol") != std::string::npos) {
+        response << "In computer networking, IP (Internet Protocol) handles logical addressing and packet routing across the internet, while TCP (Transmission Control Protocol) guarantees reliable, in-order packet delivery using a three-way handshake and acknowledgments. To practice explaining technical concepts in English, how would you describe the difference between IP and TCP using an everyday analogy?";
+    } else if (lower_prompt.find("physics") != std::string::npos || lower_prompt.find("gravity") != std::string::npos || lower_prompt.find("quantum") != std::string::npos || lower_prompt.find("relativity") != std::string::npos) {
+        response << "Physics explores how matter, energy, space, and time interact—spanning classical Newtonian mechanics, thermodynamics, Einstein's relativity, and quantum mechanics. To develop your English explanation skills, could you describe a physical law you observe in everyday life, such as gravity or friction?";
+    } else if (lower_prompt.find("programming") != std::string::npos || lower_prompt.find("coding") != std::string::npos || lower_prompt.find("software") != std::string::npos || lower_prompt.find("algorithm") != std::string::npos) {
+        response << "Software engineering requires both logical problem-solving and clear verbal communication. Describing system architecture, data structures, and debugging processes in English is an essential technical skill. What programming languages or software projects are you working on right now?";
+    } else if (lower_prompt.find("artificial intelligence") != std::string::npos || lower_prompt.find("machine learning") != std::string::npos || lower_prompt.find("neural network") != std::string::npos) {
+        response << "Artificial intelligence and machine learning are revolutionizing technology through deep neural networks and large language models. In professional English discussions, articulating the trade-offs and ethical impacts of AI is highly valued. How do you see AI tools influencing your education or career?";
     } else {
         const char* dynamic_prompts[] = {
             "That is an interesting perspective! Could you elaborate on what led you to that conclusion, and share a specific example?",

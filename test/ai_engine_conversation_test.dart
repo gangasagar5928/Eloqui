@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:eloqui/core/services/ai_engine.dart';
+import 'package:eloqui/core/services/native_ffi_bridge.dart';
 import 'package:eloqui/core/models/conversation.dart';
 
 void main() {
@@ -42,6 +43,23 @@ void main() {
       expect(response, contains('Goals'));
     });
 
+    test('Provides detailed knowledge and coaching on networking and TCP/IP', () async {
+      final response = await engine.chat('I want to discuss about networking what is IP and TCP');
+      expect(response.toLowerCase(), contains('ip'));
+      expect(response.toLowerCase(), contains('tcp'));
+      expect(response.toLowerCase(), contains('packet'));
+      expect(response, isNot(contains('Fascinating point! In your opinion')));
+      expect(response, isNot(contains('That is an interesting perspective!')));
+    });
+
+    test('Provides structured explanation and coaching on physics', () async {
+      final response = await engine.chat("let's learn some physics");
+      expect(response.toLowerCase(), contains('physics'));
+      expect(response.toLowerCase(), anyOf(contains('mechanics'), contains('gravity'), contains('quantum')));
+      expect(response, isNot(contains('Fascinating point! In your opinion')));
+      expect(response, isNot(contains('That is an interesting perspective!')));
+    });
+
     test('Multi-turn conversation does not loop on identical canned text', () async {
       final history = <Message>[];
 
@@ -61,6 +79,16 @@ void main() {
       expect(turn1, isNot(contains('That is a well-articulated thought')));
       expect(turn2, isNot(contains('That is a well-articulated thought')));
       expect(turn3, isNot(contains('That is a well-articulated thought')));
+    });
+
+    test('NativeFFIBridge correctly identifies all canned C++ stubs', () {
+      final bridge = NativeFFIBridge.instance;
+      expect(bridge.isStubResponse("That is an interesting perspective! Could you elaborate on what led you to that conclusion, and share a specific example?"), isTrue);
+      expect(bridge.isStubResponse("Well expressed! If someone offered an alternative point of view on this topic, what counterargument might they raise?"), isTrue);
+      expect(bridge.isStubResponse("You explained that clearly! How has your experience with this topic shaped your view over the past few years?"), isTrue);
+      expect(bridge.isStubResponse("Great insight! To elevate your vocabulary, consider incorporating advanced connectors like 'Consequently' or 'In contrast'. What other factors come into play?"), isTrue);
+      expect(bridge.isStubResponse("Fascinating point! In your opinion, how will this situation evolve over the next decade?"), isTrue);
+      expect(bridge.isStubResponse("In computer networking, IP handles addressing and TCP guarantees reliable delivery."), isFalse);
     });
   });
 }

@@ -282,16 +282,22 @@ class SmartContextAIEngine implements AIEngine {
     }
 
     // 5. Name Introductions & Personalized Greetings
-    final nameRegex = RegExp(r"(?:(?:my name is|i am|i'm|call me|myself)\s+([A-Za-z]+))", caseSensitive: false);
+    final nameRegex = RegExp(r"(?:(?:my name is|i am|i'm|call me|myself)\s+([A-Za-z\s]+))", caseSensitive: false);
     final nameMatch = nameRegex.firstMatch(cleanPrompt);
     if (nameMatch != null) {
-      final detectedName = nameMatch.group(1)!;
-      final nonNames = {'trying', 'practicing', 'ready', 'here', 'going', 'doing', 'speaking', 'learning', 'happy', 'good'};
-      if (!nonNames.contains(detectedName.toLowerCase()) && detectedName.length >= 2) {
-        final capitalized = detectedName[0].toUpperCase() + detectedName.substring(1).toLowerCase();
-        return "Hello $capitalized! It is wonderful to meet you. I am Eloqui, your personal AI English coach. "
+      final rawName = nameMatch.group(1)!.trim();
+      final words = rawName.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+      final nonNames = {'trying', 'practicing', 'ready', 'here', 'going', 'doing', 'speaking', 'learning', 'happy', 'good', 'a', 'an', 'the', 'interested', 'fine', 'great'};
+      final validWords = <String>[];
+      for (final w in words) {
+        if (nonNames.contains(w.toLowerCase())) break;
+        if (w.length >= 2) validWords.add(w[0].toUpperCase() + w.substring(1).toLowerCase());
+      }
+      if (validWords.isNotEmpty) {
+        final detectedName = validWords.join(' ');
+        return "Hello $detectedName! It is wonderful to meet you. I am Eloqui, your personal AI English coach. "
             "I'm here to help you speak with natural fluency, sharpen your grammar, and prepare for exams like IELTS, TOEFL, or PTE. "
-            "What would you like to practice today — casual daily conversation, or an exam preparation task?";
+            "What would you like to practice today — casual daily conversation, a technical topic, or an exam preparation task?";
       }
     }
 
@@ -376,17 +382,28 @@ class SmartContextAIEngine implements AIEngine {
       return "Hello! I'm Eloqui, your personal AI English coach. I'm excited to practice with you today! What topic or speaking goal would you like to focus on right now?";
     }
 
-    // 6. Direct Questions from User (Q&A Handling)
-    if (lower.startsWith('what is') ||
+    // 6. Direct Questions from User (Q&A & Explanation Requests)
+    final hasQuestionIntent = lower.startsWith('what is') ||
         lower.startsWith('what are') ||
         lower.startsWith('how do') ||
+        lower.startsWith('how does') ||
         lower.startsWith('how can') ||
         lower.startsWith('why do') ||
         lower.startsWith('why is') ||
         lower.startsWith('can you explain') ||
         lower.startsWith('could you explain') ||
         lower.startsWith('tell me about') ||
-        lower.contains('difference between')) {
+        lower.contains('difference between') ||
+        lower.contains('what is ') ||
+        lower.contains('what are ') ||
+        lower.contains('how does ') ||
+        lower.contains('can you explain ') ||
+        lower.contains('could you explain ') ||
+        lower.contains('tell me about ') ||
+        lower.startsWith('explain ') ||
+        (lower.contains('discuss') && (lower.contains('what') || lower.contains('how') || lower.contains('is') || lower.contains('are')));
+
+    if (hasQuestionIntent) {
       return _generateInformativeAnswer(cleanPrompt, lower);
     }
 
@@ -395,22 +412,109 @@ class SmartContextAIEngine implements AIEngine {
       return 'That is a great question about English phrasing! In natural conversation, native speakers often say: "$cleanPrompt" can be expressed more idiomatically as "To put it simply..." or "From my perspective...". Would you like to practice using this in a full sentence?';
     }
 
-    // 8. Extract Topic Keywords & Context
+    // 8. Specific Domain Topics & Direct Discussion Triggers
+    // A. Computer Networking & Protocols (TCP/IP)
+    if (lower.contains('networking') ||
+        (lower.contains('ip') && lower.contains('tcp')) ||
+        lower.contains('router') ||
+        lower.contains('protocol') ||
+        lower.contains('packets') ||
+        lower.contains('tcp/ip') ||
+        lower.contains('osi model')) {
+      return "In computer networking, IP (Internet Protocol) and TCP (Transmission Control Protocol) form the backbone of internet communication. "
+          "IP handles logical addressing and packet routing across routers (like putting a postal address on an envelope). "
+          "TCP operates above IP to establish a reliable, sequenced connection using a three-way handshake (SYN, SYN-ACK, ACK) and acknowledgments to ensure no data is lost. "
+          "In spoken English, explaining technical concepts using real-world analogies is a powerful communication skill. "
+          "How would you explain the difference between IP and TCP to someone without a computer science background?";
+    }
+
+    // B. Physics & Natural Sciences
+    if (lower.contains('physics') ||
+        lower.contains('gravity') ||
+        lower.contains('quantum') ||
+        lower.contains('relativity') ||
+        lower.contains('mechanics') ||
+        lower.contains('thermodynamics') ||
+        lower.contains('newton') ||
+        lower.contains('astronomy')) {
+      return "Physics is the fundamental science that explores how energy, matter, space, and time interact. "
+          "Classical mechanics (Newton's laws) governs everyday forces like gravity and motion, while modern physics delves into Einstein's relativity and quantum mechanics. "
+          "When discussing scientific concepts in English, using cause-and-effect transitions like 'Consequently', 'As a direct result', or 'This phenomenon indicates' will make your speech flow with great precision. "
+          "Pick a physical phenomenon you see every day—such as gravity, friction, or light—and how would you explain how it works?";
+    }
+
+    // C. Programming & Software Engineering
+    if (lower.contains('programming') ||
+        lower.contains('coding') ||
+        lower.contains('algorithm') ||
+        lower.contains('software') ||
+        lower.contains('developer') ||
+        lower.contains('flutter') ||
+        lower.contains('python') ||
+        lower.contains('javascript') ||
+        lower.contains('dart')) {
+      return "Software engineering is all about breaking down complex problems into modular logic and clean algorithms. "
+          "Whether developing cross-platform applications with Flutter and Dart or architecting backend services, explaining system design choices and debugging steps clearly in English is essential for tech roles. "
+          "What programming languages or software projects are you working on right now?";
+    }
+
+    // D. Artificial Intelligence & Machine Learning
+    if (lower.contains('artificial intelligence') ||
+        lower.contains('machine learning') ||
+        lower.contains('neural network') ||
+        lower.contains(' llm') ||
+        lower.contains('deep learning') ||
+        lower.contains('chatgpt') ||
+        lower.contains('generative ai')) {
+      return "Artificial intelligence and large language models (LLMs) operate through deep transformer architectures trained on extensive datasets. "
+          "They analyze token probabilities to generate human-like language and solve complex tasks. "
+          "In professional English discussions, articulating the capabilities, trade-offs, and ethical impacts of AI is fantastic practice. "
+          "How do you see AI tools influencing your education or career over the coming years?";
+    }
+
+    // E. Biology, Medicine & Health Sciences
+    if (lower.contains('biology') ||
+        lower.contains('genetics') ||
+        lower.contains('dna') ||
+        lower.contains('medicine') ||
+        lower.contains('evolution') ||
+        lower.contains('immune') ||
+        lower.contains('vaccine') ||
+        lower.contains('doctor') ||
+        lower.contains('hospital')) {
+      return "Biological and medical sciences illuminate how living systems function—from DNA transcription and cellular respiration to immunology and neuroscience. "
+          "Discussing health and biology in English helps you master scientific vocabulary and descriptive precision. "
+          "What recent development in medicine, wellness, or biology do you find most fascinating?";
+    }
+
+    // F. Mathematics & Logic
+    if (lower.contains('mathematics') ||
+        lower.contains('math') ||
+        lower.contains('calculus') ||
+        lower.contains('algebra') ||
+        lower.contains('geometry') ||
+        lower.contains('statistics') ||
+        lower.contains('probability')) {
+      return "Mathematics provides the foundational framework for logic, computing, and data analysis. "
+          "Walking through mathematical proofs, statistical trends, or calculus principles step-by-step in English is one of the best ways to practice precision and logical structuring. "
+          "What mathematical concept or problem have you found most intriguing to work through?";
+    }
+
+    // 9. Extract Topic Keywords & Context for General Domains
     final topicKeywords = _extractKeywords(cleanPrompt);
     final mainTopic = topicKeywords.isNotEmpty ? topicKeywords.first : 'that';
 
-    // 9. Check Domain Topics
-    // A. Technology & AI
-    if (lower.contains('tech') || lower.contains('ai') || lower.contains('computer') || lower.contains('software') || lower.contains('internet') || lower.contains('app')) {
+    // G. General Technology
+    if (lower.contains('tech') || lower.contains('computer') || lower.contains('internet') || lower.contains('app') || lower.contains('device')) {
       final responses = [
         'Technology is evolving at a remarkable pace! Regarding $mainTopic, how do you think it affects our daily productivity and attention span?',
-        'That is an intriguing point about $mainTopic. Do you believe artificial intelligence will create more opportunities or replace traditional roles in that area?',
+        'That is an intriguing point about $mainTopic. Do you believe technological advancements will create more opportunities or replace traditional roles in that area?',
         'Fascinating observation! If you were explaining the benefits of $mainTopic to an older generation, how would you describe it?',
       ];
       return responses[turnCount % responses.length];
     }
 
-    // B. Career & Work / Interview
+    // H. Career & Work / Interview
     if (lower.contains('work') || lower.contains('job') || lower.contains('career') || lower.contains('office') || lower.contains('company') || lower.contains('interview') || lower.contains('manager') || lower.contains('team')) {
       final responses = [
         'Professional communication is essential in the modern workplace. When handling $mainTopic, what strategies do you use to ensure clear collaboration?',
@@ -420,7 +524,7 @@ class SmartContextAIEngine implements AIEngine {
       return responses[turnCount % responses.length];
     }
 
-    // C. Travel & Places
+    // I. Travel & Places
     if (lower.contains('travel') || lower.contains('city') || lower.contains('country') || lower.contains('trip') || lower.contains('visit') || lower.contains('culture') || lower.contains('tourism')) {
       final responses = [
         'Traveling broadens our perspectives significantly! Regarding $mainTopic, what was the most memorable experience or cultural difference you observed?',
@@ -430,7 +534,7 @@ class SmartContextAIEngine implements AIEngine {
       return responses[turnCount % responses.length];
     }
 
-    // D. Food & Lifestyle
+    // J. Food & Lifestyle
     if (lower.contains('food') || lower.contains('cook') || lower.contains('dish') || lower.contains('restaurant') || lower.contains('eat') || lower.contains('health') || lower.contains('exercise') || lower.contains('habit')) {
       final responses = [
         'Healthy habits and good food make a big difference in daily energy! What is your favorite aspect of $mainTopic, and how often do you practice it?',
@@ -440,7 +544,7 @@ class SmartContextAIEngine implements AIEngine {
       return responses[turnCount % responses.length];
     }
 
-    // E. Education & Learning
+    // K. Education & Learning
     if (lower.contains('study') || lower.contains('learn') || lower.contains('school') || lower.contains('college') || lower.contains('university') || lower.contains('student') || lower.contains('teacher') || lower.contains('exam')) {
       final responses = [
         'Lifelong learning is one of the most rewarding pursuits! When studying $mainTopic, what learning technique helps you retain information best?',
@@ -450,7 +554,7 @@ class SmartContextAIEngine implements AIEngine {
       return responses[turnCount % responses.length];
     }
 
-    // F. Environment & Society
+    // L. Environment & Society
     if (lower.contains('environment') || lower.contains('nature') || lower.contains('climate') || lower.contains('pollution') || lower.contains('society') || lower.contains('government') || lower.contains('community')) {
       final responses = [
         'Environmental sustainability is one of the most critical topics today. In your opinion, what individual actions can make a real difference regarding $mainTopic?',
@@ -497,6 +601,27 @@ class SmartContextAIEngine implements AIEngine {
     if (lower.contains('name') && (lower.contains('your') || lower.contains('who'))) {
       return "My name is Eloqui! I am your AI-powered spoken English companion, designed to help you become a confident, articulate speaker.";
     }
+    if (lower.contains('networking') || (lower.contains('ip') && lower.contains('tcp')) || lower.contains('router') || lower.contains('protocol')) {
+      return "In computer networking, IP (Internet Protocol) and TCP (Transmission Control Protocol) are the foundational suite of the internet. "
+          "IP assigns unique logical addresses to devices and routes packets from source to destination. "
+          "TCP provides reliable, sequenced communication by establishing a 3-way handshake and acknowledging received packets. "
+          "In spoken English, using analogies (like comparing IP to envelopes and TCP to certified mail receipts) is a great communication technique. "
+          "How would you explain the difference between IP and TCP to a friend?";
+    }
+    if (lower.contains('physics') || lower.contains('gravity') || lower.contains('quantum') || lower.contains('relativity') || lower.contains('mechanics')) {
+      return "Physics is the fundamental science explaining the nature of the universe—from classical mechanics and gravity to quantum mechanics and Einstein's relativity. "
+          "To practice your spoken English, describe an everyday phenomenon like gravity or momentum, and explain how it affects what you observe around you.";
+    }
+    if (lower.contains('programming') || lower.contains('coding') || lower.contains('software') || lower.contains('algorithm')) {
+      return "Software engineering requires combining logical problem-solving with articulate verbal communication. "
+          "Being able to explain data structures, algorithms, and system trade-offs in English is crucial for technical interviews. "
+          "What software projects or programming languages are you currently exploring?";
+    }
+    if (lower.contains('artificial intelligence') || lower.contains('machine learning') || lower.contains('neural network') || lower.contains('llm')) {
+      return "Artificial intelligence models operate via neural networks trained to detect patterns and predict outcomes. "
+          "Discussing AI in English provides great opportunities to use advanced vocabulary regarding ethics, automation, and technological progress. "
+          "How do you think AI tools will reshape communication in the future?";
+    }
     if (lower.contains('ielts') || lower.contains('band')) {
       return 'The IELTS Speaking test assesses 4 core criteria: Fluency & Coherence, Lexical Resource, Grammatical Range & Accuracy, and Pronunciation (each worth 25%). To score Band 7+, aim to speak continuously with natural discourse markers, minimal hesitation, and a variety of complex sentences. What specific part of IELTS are you preparing for?';
     }
@@ -522,14 +647,23 @@ class SmartContextAIEngine implements AIEngine {
   }
 
   List<String> _extractKeywords(String text) {
+    const specialShortTerms = {
+      'ip', 'tcp', 'udp', 'ai', 'dns', 'web', 'app', 'bot', 'law', 'dna',
+      'api', 'sql', 'cpu', 'ram', 'gpu', 'art', 'fit', 'gym', 'job'
+    };
     final stopWords = {
       'the', 'is', 'at', 'which', 'on', 'a', 'an', 'and', 'or', 'in', 'to', 'for', 'of', 'with',
       'about', 'i', 'you', 'he', 'she', 'it', 'we', 'they', 'my', 'your', 'start', 'hello', 'hi',
       'think', 'like', 'would', 'could', 'should', 'have', 'has', 'had', 'me', 'am', 'are', 'was',
       'were', 'be', 'been', 'this', 'that', 'these', 'those', 'from', 'also', 'very', 'just', 'really',
-      'what', 'can', 'who', 'how', 'why', 'where', 'when', 'tell', 'help', 'name', 'talk', 'call'
+      'what', 'can', 'who', 'how', 'why', 'where', 'when', 'tell', 'help', 'name', 'talk', 'call',
+      'want', 'discuss', 'learn', 'some', 'let', 'lets', 'know'
     };
-    final words = text.toLowerCase().split(RegExp(r'\W+')).where((w) => w.length > 3 && !stopWords.contains(w)).toList();
+    final words = text
+        .toLowerCase()
+        .split(RegExp(r'\W+'))
+        .where((w) => (w.length > 3 || specialShortTerms.contains(w)) && !stopWords.contains(w))
+        .toList();
     return words;
   }
 

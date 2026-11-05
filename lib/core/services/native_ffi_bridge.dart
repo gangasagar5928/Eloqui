@@ -78,6 +78,11 @@ class NativeFFIBridge {
       'That is a well-articulated thought',
       'Hello and welcome! It is a pleasure',
       'offline AI English speaking coach',
+      'That is an interesting perspective!',
+      'Well expressed! If someone offered',
+      'You explained that clearly! How has',
+      'Great insight! To elevate your vocabulary',
+      'Fascinating point! In your opinion',
     ];
     return stubPatterns.any((p) => response.contains(p));
   }
