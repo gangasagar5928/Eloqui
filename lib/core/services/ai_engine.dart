@@ -1,5 +1,8 @@
 import 'dart:async';
+import 'dart:io';
+import 'package:llamadart/llamadart.dart' as llama;
 import '../models/conversation.dart';
+import 'crash_logger.dart';
 import 'native_ffi_bridge.dart';
 
 enum AIModelState { uninitialized, loading, ready, inferring, error }
@@ -7,6 +10,7 @@ enum AIModelState { uninitialized, loading, ready, inferring, error }
 abstract class AIEngine {
   AIModelState get state;
   Stream<AIModelState> get stateStream;
+  bool get isRealModelLoaded => false;
 
   Future<void> loadModel(String packPath, {required String manifestChecksum});
   Future<String> chat(String prompt, {List<Message>? historySummary, String? systemPrompt});
@@ -54,19 +58,32 @@ class SequentialModelPipeline {
   bool get isMemorySafe => !_whisperActive && !_llmActive && !_piperActive;
 }
 
-/// Concrete LlamaCpp Native Engine via dart:ffi DynamicLibrary
-/// Leverages NativeFFIBridge, falling back cleanly to SmartContextAIEngine.
+/// Concrete LlamaCpp Native Engine powered by real on-device `llamadart` (llama.cpp FFI)
+/// Runs downloaded GGUF models cleanly off the UI thread, falling back seamlessly
+/// to SmartContextAIEngine when no valid GGUF model is mounted.
 class LlamaCppEngine implements AIEngine {
   AIModelState _state = AIModelState.uninitialized;
   final _controller = StreamController<AIModelState>.broadcast();
   final _bridge = NativeFFIBridge.instance;
   final _fallback = SmartContextAIEngine();
 
+  llama.LlamaEngine? _llamaEngine;
+  String? _loadedModelPath;
+  double _lastTokensPerSecond = 0.0;
+  double _lastTtftMs = 0.0;
+
   LlamaCppEngine() {
     _bridge.initialize();
   }
 
-  bool get isNativeAvailable => _bridge.isNativeAvailable && _bridge.isModelLoaded;
+  bool get isNativeAvailable => _llamaEngine != null && _llamaEngine!.isReady;
+
+  @override
+  bool get isRealModelLoaded => _llamaEngine != null && _llamaEngine!.isReady;
+
+  String? get loadedModelPath => _loadedModelPath;
+  double get lastTokensPerSecond => _lastTokensPerSecond;
+  double get lastTtftMs => _lastTtftMs;
 
   @override
   AIModelState get state => isNativeAvailable ? _state : _fallback.state;
@@ -75,52 +92,161 @@ class LlamaCppEngine implements AIEngine {
   Stream<AIModelState> get stateStream =>
       isNativeAvailable ? _controller.stream : _fallback.stateStream;
 
+  void _setState(AIModelState newState) {
+    _state = newState;
+    if (!_controller.isClosed) {
+      _controller.add(newState);
+    }
+  }
+
+  /// Verify that [file] starts with the 4-byte "GGUF" magic header so invalid
+  /// paths, empty files, or tiny test stubs never crash native model loading.
+  Future<bool> _hasValidGgufHeader(File file) async {
+    try {
+      if (!await file.exists()) return false;
+      final length = await file.length();
+      if (length < 16) return false;
+      final raf = await file.open();
+      try {
+        final header = await raf.read(4);
+        return header.length == 4 &&
+            header[0] == 0x47 && // G
+            header[1] == 0x47 && // G
+            header[2] == 0x55 && // U
+            header[3] == 0x46;   // F
+      } finally {
+        await raf.close();
+      }
+    } catch (_) {
+      return false;
+    }
+  }
+
   @override
   Future<void> loadModel(String packPath, {required String manifestChecksum}) async {
-    if (!_bridge.isNativeAvailable) {
-      await _fallback.loadModel(packPath, manifestChecksum: manifestChecksum);
-      return;
-    }
-    _state = AIModelState.loading;
-    _controller.add(_state);
+    await unloadModel();
+    _setState(AIModelState.loading);
 
-    final result = _bridge.llamaInit(packPath);
-    if (result == 0) {
-      _state = AIModelState.ready;
-      _bridge.markModelLoaded(true);
-    } else {
-      _state = AIModelState.error;
-      _bridge.markModelLoaded(false);
+    final modelFile = File(packPath);
+    final isValidGguf = await _hasValidGgufHeader(modelFile);
+
+    if (isValidGguf) {
+      try {
+        CrashLogger.instance.log('Loading GGUF model via llama.cpp: $packPath');
+        final engine = await llama.LlamaEngine.load(
+          llama.LlamaModel(llama.ModelSource.path(packPath)),
+          params: const llama.ModelParams(
+            contextSize: 2048,
+            device: llama.ComputeDevice.cpu,
+            gpuLayers: 0,
+            numberOfThreads: 4,
+          ),
+        );
+        _llamaEngine = engine;
+        _loadedModelPath = packPath;
+        _bridge.markModelLoaded(true);
+        _setState(AIModelState.ready);
+        CrashLogger.instance.log('GGUF model ready on llama.cpp CPU backend.');
+        return;
+      } catch (e) {
+        CrashLogger.instance.log('GGUF native load failed ($e); falling back to SmartContextAIEngine.');
+        _llamaEngine = null;
+        _loadedModelPath = null;
+        _bridge.markModelLoaded(false);
+      }
     }
-    _controller.add(_state);
+
+    // Fallback: valid when no GGUF is downloaded yet (Demo Mode / test environment)
+    _bridge.markModelLoaded(false);
+    await _fallback.loadModel(packPath, manifestChecksum: manifestChecksum);
+    _setState(_fallback.state);
   }
 
   @override
   Future<String> chat(String prompt, {List<Message>? historySummary, String? systemPrompt}) async {
-    // If no real model loaded, always use smart fallback
-    if (!isNativeAvailable) {
+    final engine = _llamaEngine;
+    if (engine == null || !engine.isReady) {
       return _fallback.chat(prompt, historySummary: historySummary, systemPrompt: systemPrompt);
     }
 
-    _state = AIModelState.inferring;
-    _controller.add(_state);
+    _setState(AIModelState.inferring);
 
-    final contextPrompt = systemPrompt != null && systemPrompt.isNotEmpty
-        ? 'System: $systemPrompt\nUser: $prompt'
-        : prompt;
+    try {
+      final baseSystem = (systemPrompt != null && systemPrompt.trim().isNotEmpty)
+          ? systemPrompt.trim()
+          : 'You are Eloqui, an intelligent, encouraging AI spoken English coach.';
 
-    final response = _bridge.llamaEval(contextPrompt);
+      final fullSystemPrompt =
+          '$baseSystem\n'
+          'Always answer the user\'s question or engage meaningfully with their specific topic first, '
+          'then ask one natural follow-up question to keep them practicing English. '
+          'Keep replies concise (2-5 sentences) and clear.';
 
-    _state = AIModelState.ready;
-    _controller.add(_state);
+      final chatMessages = <llama.LlamaChatMessage>[
+        llama.LlamaChatMessage.fromText(
+          role: llama.LlamaChatRole.system,
+          text: fullSystemPrompt,
+        ),
+      ];
 
-    // Fallback to smart engine if native returns stub-like response
-    if (response.isEmpty || _bridge.isStubResponse(response)) {
-      return _fallback.chat(prompt, historySummary: historySummary, systemPrompt: systemPrompt);
+      // Include up to last 8 turns without duplicating the current prompt
+      if (historySummary != null && historySummary.isNotEmpty) {
+        final recent = historySummary.length > 8
+            ? historySummary.sublist(historySummary.length - 8)
+            : historySummary;
+
+        final skipLastDuplicate = recent.last.role == 'user' &&
+            recent.last.content.trim() == prompt.trim();
+        final historyToInclude = skipLastDuplicate
+            ? recent.sublist(0, recent.length - 1)
+            : recent;
+
+        for (final msg in historyToInclude) {
+          if (msg.content.trim().isEmpty) continue;
+          chatMessages.add(llama.LlamaChatMessage.fromText(
+            role: msg.role == 'user'
+                ? llama.LlamaChatRole.user
+                : llama.LlamaChatRole.assistant,
+            text: msg.content.trim(),
+          ));
+        }
+      }
+
+      chatMessages.add(llama.LlamaChatMessage.fromText(
+        role: llama.LlamaChatRole.user,
+        text: prompt.trim(),
+      ));
+
+      final completion = await engine.complete(
+        chatMessages,
+        params: const llama.GenerationParams(
+          maxTokens: 180,
+          temp: 0.7,
+          topP: 0.9,
+          penalty: 1.1,
+        ),
+        enableThinking: false,
+      );
+
+      final usage = completion.usage;
+      if (usage != null && usage.duration != null && usage.duration!.inMilliseconds > 0) {
+        _lastTokensPerSecond = usage.completionTokens / (usage.duration!.inMilliseconds / 1000.0);
+        _lastTtftMs = (usage.timeToFirstToken?.inMilliseconds ?? 0).toDouble();
+      }
+
+      final text = completion.text.trim();
+      _setState(AIModelState.ready);
+
+      if (text.isNotEmpty) {
+        return text;
+      }
+    } catch (e) {
+      CrashLogger.instance.log('GGUF chat error ($e); using SmartContextAIEngine fallback.');
+      _setState(AIModelState.ready);
     }
-    return response;
+
+    return _fallback.chat(prompt, historySummary: historySummary, systemPrompt: systemPrompt);
   }
-
 
   @override
   Future<String> summarizeConversation(List<Message> messages) async {
@@ -134,18 +260,34 @@ class LlamaCppEngine implements AIEngine {
 
   @override
   Future<void> unloadModel() async {
-    if (_bridge.isNativeAvailable) {
-      _bridge.llamaFree();
-      _state = AIModelState.uninitialized;
-      _controller.add(_state);
+    final existing = _llamaEngine;
+    _llamaEngine = null;
+    _loadedModelPath = null;
+    _bridge.markModelLoaded(false);
+
+    if (existing != null) {
+      try {
+        await existing.dispose();
+      } catch (_) {}
+      _setState(AIModelState.uninitialized);
     } else {
       await _fallback.unloadModel();
+      _setState(AIModelState.uninitialized);
     }
   }
 
   @override
   void dispose() {
-    _controller.close();
+    final existing = _llamaEngine;
+    _llamaEngine = null;
+    _loadedModelPath = null;
+    _bridge.markModelLoaded(false);
+    if (existing != null) {
+      unawaited(existing.dispose());
+    }
+    if (!_controller.isClosed) {
+      _controller.close();
+    }
     _fallback.dispose();
   }
 }
@@ -162,6 +304,9 @@ class SmartContextAIEngine implements AIEngine {
 
   @override
   Stream<AIModelState> get stateStream => _stateController.stream;
+
+  @override
+  bool get isRealModelLoaded => false;
 
   void _setState(AIModelState s) {
     _state = s;
