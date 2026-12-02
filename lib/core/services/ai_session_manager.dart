@@ -17,6 +17,7 @@ class AISessionManager {
 
   AIEngine? get activeEngine => _activeEngine ?? _fallbackEngine;
   bool get isLoaded => _activeEngine != null;
+  bool get isRealModelLoaded => _activeEngine?.isRealModelLoaded ?? false;
   bool get isLoading => _isLoading;
   Stream<AIEngine> get stateStream => _engineChangeController.stream;
 
@@ -46,8 +47,8 @@ class AISessionManager {
     try {
       return await engine
           .chat(prompt, historySummary: historySummary, systemPrompt: systemPrompt)
-          .timeout(const Duration(seconds: 25), onTimeout: () {
-        throw TimeoutException('AI inference timed out after 25s');
+          .timeout(const Duration(seconds: 90), onTimeout: () {
+        throw TimeoutException('AI inference timed out after 90s');
       });
     } catch (e) {
       // If the active engine failed, fall back to the smart context engine.
@@ -59,8 +60,8 @@ class AISessionManager {
       // to the caller instead of silently double-invoking it.
       return await _fallbackEngine
           .chat(prompt, historySummary: historySummary, systemPrompt: systemPrompt)
-          .timeout(const Duration(seconds: 25), onTimeout: () {
-        throw TimeoutException('AI inference timed out after 25s');
+          .timeout(const Duration(seconds: 30), onTimeout: () {
+        throw TimeoutException('AI inference timed out after 30s');
       });
     }
   }

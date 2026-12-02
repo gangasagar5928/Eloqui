@@ -163,6 +163,26 @@ class DownloadManager {
     return null;
   }
 
+  /// Resolve installed GGUF file path for a requested [packId] (including legacy aliases).
+  Future<String?> resolveModelPathForPack(String packId) async {
+    const legacyAliases = {
+      'qwen2.5_0.5b_pack': 'qwen1.5b_pack',
+      'llama3.2_1b_pack': 'qwen3b_pack',
+      'llama3.2_3b_pack': 'gemma4b_pack',
+    };
+    if (packId.isNotEmpty) {
+      var record = await DbHelper.instance.getDownloadRecord(packId);
+      if (record == null && legacyAliases.containsKey(packId)) {
+        record = await DbHelper.instance.getDownloadRecord(legacyAliases[packId]!);
+      }
+      final path = record?['file_path'] as String?;
+      if (path != null && path.isNotEmpty && await File(path).exists()) {
+        return path;
+      }
+    }
+    return getLatestDownloadedModelPath();
+  }
+
   /// Get the file path of the most recently downloaded verified GGUF model pack
   Future<String?> getLatestDownloadedModelPath() async {
     final record = await getLatestDownloadedModelRecord();
