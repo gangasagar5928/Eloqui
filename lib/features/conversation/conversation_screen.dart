@@ -11,6 +11,7 @@ import '../../core/services/grammar_service.dart';
 import '../../core/services/ielts_evaluator.dart';
 import '../../core/services/stt_service.dart';
 import '../../core/database/db_helper.dart';
+import '../../core/providers/settings_provider.dart';
 import '../../core/services/download_manager.dart';
 import '../../core/widgets/glass.dart';
 
@@ -67,9 +68,10 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       _sessionStartTime = DateTime.now();
       _totalFillerCount = 0;
 
-      // Auto-mount downloaded GGUF model if on disk but not yet mounted
-      if (!AISessionManager.instance.isLoaded) {
-        final path = await DownloadManager.instance.getLatestDownloadedModelPath();
+      // Auto-mount active downloaded GGUF model if on disk but not yet mounted
+      if (!AISessionManager.instance.isRealModelLoaded) {
+        final activePackId = ref.read(settingsProvider).aiModel;
+        final path = await DownloadManager.instance.resolveModelPathForPack(activePackId);
         if (path != null) {
           await AISessionManager.instance.initializeEngine(LlamaCppEngine(), path);
         }
@@ -81,8 +83,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       );
       await DbHelper.instance.insertConversation(conv.toMap());
 
-      final engine = ref.read(_aiEngineProvider);
-      final greeting = await engine.chat(
+      final greeting = await AISessionManager.instance.executeChat(
         'Start a ${_mode.label} conversation. Greet me and ask an opening question.',
         systemPrompt: _systemPrompt(_mode),
       );
@@ -156,7 +157,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         _rollingSummary = await engine.summarizeConversation(_messages);
       }
 
-      final reply = await engine.chat(
+      final reply = await AISessionManager.instance.executeChat(
         text,
         historySummary: _messages,
         systemPrompt: '${_systemPrompt(_mode)}\nRolling Summary: $_rollingSummary',
@@ -260,7 +261,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
             })
           : Column(
               children: [
-                if (!AISessionManager.instance.isLoaded)
+                if (!AISessionManager.instance.isRealModelLoaded)
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                     decoration: BoxDecoration(
@@ -273,7 +274,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                         const SizedBox(width: 8),
                         const Expanded(
                           child: Text(
-                            'Smart AI Engine Active — GGUF Weights Not Downloaded',
+                            'Smart AI Coach Active — Download GGUF Weights for Local LLM',
                             style: TextStyle(color: AppColors.textPrimary, fontSize: 12, fontWeight: FontWeight.w600),
                           ),
                         ),

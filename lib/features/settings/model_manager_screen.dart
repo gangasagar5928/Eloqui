@@ -55,16 +55,7 @@ class _ModelManagerScreenState extends ConsumerState<ModelManagerScreen> {
     await notifier.setAiModel(pack.packId);
 
     // Load file path from DB and mount it into active engine
-    final legacyMap = {
-      'qwen2.5_0.5b_pack': 'qwen1.5b_pack',
-      'llama3.2_1b_pack':  'qwen3b_pack',
-      'llama3.2_3b_pack':  'gemma4b_pack',
-    };
-    var record = await DbHelper.instance.getDownloadRecord(pack.packId);
-    if (record == null && legacyMap.containsKey(pack.packId)) {
-      record = await DbHelper.instance.getDownloadRecord(legacyMap[pack.packId]!);
-    }
-    final filePath = record?['file_path'] as String?;
+    final filePath = await DownloadManager.instance.resolveModelPathForPack(pack.packId);
     if (filePath != null && await File(filePath).exists()) {
       await AISessionManager.instance.initializeEngine(LlamaCppEngine(), filePath);
     }
