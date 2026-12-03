@@ -75,6 +75,7 @@ void main() {
 
       await engine.loadModel('dummy_path', manifestChecksum: 'abc123hash');
       expect(engine.state, AIModelState.ready);
+      expect(engine.isRealModelLoaded, isFalse);
 
       final reply = await engine.chat('Explain IELTS cue card strategies.');
       expect(reply.isNotEmpty, isTrue);
@@ -85,8 +86,27 @@ void main() {
 
       await engine.unloadModel();
       expect(engine.state, AIModelState.uninitialized);
+      expect(engine.isRealModelLoaded, isFalse);
 
       engine.dispose();
+    });
+
+    test('LlamaCppEngine safely handles corrupted GGUF header without crashing', () async {
+      final tempDir = await Directory.systemTemp.createTemp('eloqui_gguf_test');
+      final badFile = File('${tempDir.path}/corrupt.gguf');
+      await badFile.writeAsBytes(List.filled(64, 0x00));
+
+      final engine = LlamaCppEngine();
+      await engine.loadModel(badFile.path, manifestChecksum: '');
+      expect(engine.state, AIModelState.ready);
+      expect(engine.isRealModelLoaded, isFalse);
+
+      final reply = await engine.chat('I want to discuss networking and TCP/IP');
+      expect(reply.toLowerCase(), contains('tcp'));
+
+      await engine.unloadModel();
+      engine.dispose();
+      await tempDir.delete(recursive: true);
     });
   });
 
