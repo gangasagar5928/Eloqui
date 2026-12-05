@@ -6,6 +6,7 @@
 #include <mutex>
 #include <cstring>
 #include <cstdlib>
+#include <cctype>
 
 #ifdef __ANDROID__
 #include <android/log.h>
