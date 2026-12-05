@@ -440,9 +440,9 @@ class SmartContextAIEngine implements AIEngine {
       }
       if (validWords.isNotEmpty) {
         final detectedName = validWords.join(' ');
-        return "Hello $detectedName! It is wonderful to meet you. I am Eloqui, your personal AI English coach. "
+        return 'Hello $detectedName! It is wonderful to meet you. I am Eloqui, your personal AI English coach. '
             "I'm here to help you speak with natural fluency, sharpen your grammar, and prepare for exams like IELTS, TOEFL, or PTE. "
-            "What would you like to practice today — casual daily conversation, a technical topic, or an exam preparation task?";
+            'What would you like to practice today — casual daily conversation, a technical topic, or an exam preparation task?';
       }
     }
 
@@ -457,13 +457,13 @@ class SmartContextAIEngine implements AIEngine {
         lower.contains('can you help me') ||
         lower == 'help' ||
         lower.startsWith('help me')) {
-      return "I am Eloqui, your personal offline AI English speaking coach!\n\n"
-          "Here is everything we can do together:\n"
-          "• 💬 Daily Conversation: Practice natural dialogues across everyday topics, work, technology, and travel.\n"
-          "• 🎓 Exam Coaching: Complete full speaking tests for IELTS (Parts 1, 2, 3), TOEFL iBT, PTE Academic, and Duolingo English Test (DET) with estimated band scoring.\n"
-          "• ⚡ Real-Time Feedback: Instant analysis of your grammar, vocabulary richness (TTR), speaking speed (WPM), and filler words (um, uh).\n"
-          "• 📚 Vocabulary & Idioms: Learn advanced C1/C2 vocabulary, natural collocations, and idioms.\n\n"
-          "What would you like to try first — a casual conversation or an exam practice task?";
+      return 'I am Eloqui, your personal offline AI English speaking coach!\n\n'
+          'Here is everything we can do together:\n'
+          '• 💬 Daily Conversation: Practice natural dialogues across everyday topics, work, technology, and travel.\n'
+          '• 🎓 Exam Coaching: Complete full speaking tests for IELTS (Parts 1, 2, 3), TOEFL iBT, PTE Academic, and Duolingo English Test (DET) with estimated band scoring.\n'
+          '• ⚡ Real-Time Feedback: Instant analysis of your grammar, vocabulary richness (TTR), speaking speed (WPM), and filler words (um, uh).\n'
+          '• 📚 Vocabulary & Idioms: Learn advanced C1/C2 vocabulary, natural collocations, and idioms.\n\n'
+          'What would you like to try first — a casual conversation or an exam practice task?';
     }
 
     // 7. Well-being & Politeness
@@ -481,11 +481,11 @@ class SmartContextAIEngine implements AIEngine {
         lower.contains('give me a topic') ||
         lower.contains('choose a topic') ||
         lower.contains('pick a topic')) {
-      return "Here are three engaging topics we could discuss:\n"
-          "1. 🌍 Travel: Your favorite travel memory or a country you dream of visiting.\n"
-          "2. 🚀 Technology: How artificial intelligence and smartphones are influencing our daily life.\n"
-          "3. 🎯 Goals: A personal or professional project you are working on right now.\n\n"
-          "Which one would you like to discuss, or do you have something else in mind?";
+      return 'Here are three engaging topics we could discuss:\n'
+          '1. 🌍 Travel: Your favorite travel memory or a country you dream of visiting.\n'
+          '2. 🚀 Technology: How artificial intelligence and smartphones are influencing our daily life.\n'
+          '3. 🎯 Goals: A personal or professional project you are working on right now.\n\n'
+          'Which one would you like to discuss, or do you have something else in mind?';
     }
 
     // 9. Short Affirmations & Continuation
@@ -566,11 +566,11 @@ class SmartContextAIEngine implements AIEngine {
         lower.contains('packets') ||
         lower.contains('tcp/ip') ||
         lower.contains('osi model')) {
-      return "In computer networking, IP (Internet Protocol) and TCP (Transmission Control Protocol) form the backbone of internet communication. "
-          "IP handles logical addressing and packet routing across routers (like putting a postal address on an envelope). "
-          "TCP operates above IP to establish a reliable, sequenced connection using a three-way handshake (SYN, SYN-ACK, ACK) and acknowledgments to ensure no data is lost. "
-          "In spoken English, explaining technical concepts using real-world analogies is a powerful communication skill. "
-          "How would you explain the difference between IP and TCP to someone without a computer science background?";
+      return 'In computer networking, IP (Internet Protocol) and TCP (Transmission Control Protocol) form the backbone of internet communication. '
+          'IP handles logical addressing and packet routing across routers (like putting a postal address on an envelope). '
+          'TCP operates above IP to establish a reliable, sequenced connection using a three-way handshake (SYN, SYN-ACK, ACK) and acknowledgments to ensure no data is lost. '
+          'In spoken English, explaining technical concepts using real-world analogies is a powerful communication skill. '
+          'How would you explain the difference between IP and TCP to someone without a computer science background?';
     }
 
     // B. Physics & Natural Sciences
@@ -582,10 +582,10 @@ class SmartContextAIEngine implements AIEngine {
         lower.contains('thermodynamics') ||
         lower.contains('newton') ||
         lower.contains('astronomy')) {
-      return "Physics is the fundamental science that explores how energy, matter, space, and time interact. "
+      return 'Physics is the fundamental science that explores how energy, matter, space, and time interact. '
           "Classical mechanics (Newton's laws) governs everyday forces like gravity and motion, while modern physics delves into Einstein's relativity and quantum mechanics. "
           "When discussing scientific concepts in English, using cause-and-effect transitions like 'Consequently', 'As a direct result', or 'This phenomenon indicates' will make your speech flow with great precision. "
-          "Pick a physical phenomenon you see every day—such as gravity, friction, or light—and how would you explain how it works?";
+          'Pick a physical phenomenon you see every day—such as gravity, friction, or light—and how would you explain how it works?';
     }
 
     // C. Programming & Software Engineering
@@ -598,9 +598,9 @@ class SmartContextAIEngine implements AIEngine {
         lower.contains('python') ||
         lower.contains('javascript') ||
         lower.contains('dart')) {
-      return "Software engineering is all about breaking down complex problems into modular logic and clean algorithms. "
-          "Whether developing cross-platform applications with Flutter and Dart or architecting backend services, explaining system design choices and debugging steps clearly in English is essential for tech roles. "
-          "What programming languages or software projects are you working on right now?";
+      return 'Software engineering is all about breaking down complex problems into modular logic and clean algorithms. '
+          'Whether developing cross-platform applications with Flutter and Dart or architecting backend services, explaining system design choices and debugging steps clearly in English is essential for tech roles. '
+          'What programming languages or software projects are you working on right now?';
     }
 
     // D. Artificial Intelligence & Machine Learning
@@ -611,10 +611,10 @@ class SmartContextAIEngine implements AIEngine {
         lower.contains('deep learning') ||
         lower.contains('chatgpt') ||
         lower.contains('generative ai')) {
-      return "Artificial intelligence and large language models (LLMs) operate through deep transformer architectures trained on extensive datasets. "
-          "They analyze token probabilities to generate human-like language and solve complex tasks. "
-          "In professional English discussions, articulating the capabilities, trade-offs, and ethical impacts of AI is fantastic practice. "
-          "How do you see AI tools influencing your education or career over the coming years?";
+      return 'Artificial intelligence and large language models (LLMs) operate through deep transformer architectures trained on extensive datasets. '
+          'They analyze token probabilities to generate human-like language and solve complex tasks. '
+          'In professional English discussions, articulating the capabilities, trade-offs, and ethical impacts of AI is fantastic practice. '
+          'How do you see AI tools influencing your education or career over the coming years?';
     }
 
     // E. Biology, Medicine & Health Sciences
@@ -627,9 +627,9 @@ class SmartContextAIEngine implements AIEngine {
         lower.contains('vaccine') ||
         lower.contains('doctor') ||
         lower.contains('hospital')) {
-      return "Biological and medical sciences illuminate how living systems function—from DNA transcription and cellular respiration to immunology and neuroscience. "
-          "Discussing health and biology in English helps you master scientific vocabulary and descriptive precision. "
-          "What recent development in medicine, wellness, or biology do you find most fascinating?";
+      return 'Biological and medical sciences illuminate how living systems function—from DNA transcription and cellular respiration to immunology and neuroscience. '
+          'Discussing health and biology in English helps you master scientific vocabulary and descriptive precision. '
+          'What recent development in medicine, wellness, or biology do you find most fascinating?';
     }
 
     // F. Mathematics & Logic
@@ -640,9 +640,9 @@ class SmartContextAIEngine implements AIEngine {
         lower.contains('geometry') ||
         lower.contains('statistics') ||
         lower.contains('probability')) {
-      return "Mathematics provides the foundational framework for logic, computing, and data analysis. "
-          "Walking through mathematical proofs, statistical trends, or calculus principles step-by-step in English is one of the best ways to practice precision and logical structuring. "
-          "What mathematical concept or problem have you found most intriguing to work through?";
+      return 'Mathematics provides the foundational framework for logic, computing, and data analysis. '
+          'Walking through mathematical proofs, statistical trends, or calculus principles step-by-step in English is one of the best ways to practice precision and logical structuring. '
+          'What mathematical concept or problem have you found most intriguing to work through?';
     }
 
     // 9. Extract Topic Keywords & Context for General Domains
@@ -744,28 +744,28 @@ class SmartContextAIEngine implements AIEngine {
 
   String _generateInformativeAnswer(String prompt, String lower) {
     if (lower.contains('name') && (lower.contains('your') || lower.contains('who'))) {
-      return "My name is Eloqui! I am your AI-powered spoken English companion, designed to help you become a confident, articulate speaker.";
+      return 'My name is Eloqui! I am your AI-powered spoken English companion, designed to help you become a confident, articulate speaker.';
     }
     if (lower.contains('networking') || (lower.contains('ip') && lower.contains('tcp')) || lower.contains('router') || lower.contains('protocol')) {
-      return "In computer networking, IP (Internet Protocol) and TCP (Transmission Control Protocol) are the foundational suite of the internet. "
-          "IP assigns unique logical addresses to devices and routes packets from source to destination. "
-          "TCP provides reliable, sequenced communication by establishing a 3-way handshake and acknowledging received packets. "
-          "In spoken English, using analogies (like comparing IP to envelopes and TCP to certified mail receipts) is a great communication technique. "
-          "How would you explain the difference between IP and TCP to a friend?";
+      return 'In computer networking, IP (Internet Protocol) and TCP (Transmission Control Protocol) are the foundational suite of the internet. '
+          'IP assigns unique logical addresses to devices and routes packets from source to destination. '
+          'TCP provides reliable, sequenced communication by establishing a 3-way handshake and acknowledging received packets. '
+          'In spoken English, using analogies (like comparing IP to envelopes and TCP to certified mail receipts) is a great communication technique. '
+          'How would you explain the difference between IP and TCP to a friend?';
     }
     if (lower.contains('physics') || lower.contains('gravity') || lower.contains('quantum') || lower.contains('relativity') || lower.contains('mechanics')) {
       return "Physics is the fundamental science explaining the nature of the universe—from classical mechanics and gravity to quantum mechanics and Einstein's relativity. "
-          "To practice your spoken English, describe an everyday phenomenon like gravity or momentum, and explain how it affects what you observe around you.";
+          'To practice your spoken English, describe an everyday phenomenon like gravity or momentum, and explain how it affects what you observe around you.';
     }
     if (lower.contains('programming') || lower.contains('coding') || lower.contains('software') || lower.contains('algorithm')) {
-      return "Software engineering requires combining logical problem-solving with articulate verbal communication. "
-          "Being able to explain data structures, algorithms, and system trade-offs in English is crucial for technical interviews. "
-          "What software projects or programming languages are you currently exploring?";
+      return 'Software engineering requires combining logical problem-solving with articulate verbal communication. '
+          'Being able to explain data structures, algorithms, and system trade-offs in English is crucial for technical interviews. '
+          'What software projects or programming languages are you currently exploring?';
     }
     if (lower.contains('artificial intelligence') || lower.contains('machine learning') || lower.contains('neural network') || lower.contains('llm')) {
-      return "Artificial intelligence models operate via neural networks trained to detect patterns and predict outcomes. "
-          "Discussing AI in English provides great opportunities to use advanced vocabulary regarding ethics, automation, and technological progress. "
-          "How do you think AI tools will reshape communication in the future?";
+      return 'Artificial intelligence models operate via neural networks trained to detect patterns and predict outcomes. '
+          'Discussing AI in English provides great opportunities to use advanced vocabulary regarding ethics, automation, and technological progress. '
+          'How do you think AI tools will reshape communication in the future?';
     }
     if (lower.contains('ielts') || lower.contains('band')) {
       return 'The IELTS Speaking test assesses 4 core criteria: Fluency & Coherence, Lexical Resource, Grammatical Range & Accuracy, and Pronunciation (each worth 25%). To score Band 7+, aim to speak continuously with natural discourse markers, minimal hesitation, and a variety of complex sentences. What specific part of IELTS are you preparing for?';

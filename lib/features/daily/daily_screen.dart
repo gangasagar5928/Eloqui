@@ -13,7 +13,7 @@ class DailyScreen extends StatefulWidget {
 
 class _DailyScreenState extends State<DailyScreen> {
   int _todaySpeakingSeconds = 0;
-  int _targetMinutes = 15;
+  final int _targetMinutes = 15;
   int _streak = 0;
 
   final List<({String title, String desc, String route, String icon, bool done})> _tasks = [

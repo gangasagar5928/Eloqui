@@ -83,12 +83,12 @@ void main() {
 
     test('NativeFFIBridge correctly identifies all canned C++ stubs', () {
       final bridge = NativeFFIBridge.instance;
-      expect(bridge.isStubResponse("That is an interesting perspective! Could you elaborate on what led you to that conclusion, and share a specific example?"), isTrue);
-      expect(bridge.isStubResponse("Well expressed! If someone offered an alternative point of view on this topic, what counterargument might they raise?"), isTrue);
-      expect(bridge.isStubResponse("You explained that clearly! How has your experience with this topic shaped your view over the past few years?"), isTrue);
+      expect(bridge.isStubResponse('That is an interesting perspective! Could you elaborate on what led you to that conclusion, and share a specific example?'), isTrue);
+      expect(bridge.isStubResponse('Well expressed! If someone offered an alternative point of view on this topic, what counterargument might they raise?'), isTrue);
+      expect(bridge.isStubResponse('You explained that clearly! How has your experience with this topic shaped your view over the past few years?'), isTrue);
       expect(bridge.isStubResponse("Great insight! To elevate your vocabulary, consider incorporating advanced connectors like 'Consequently' or 'In contrast'. What other factors come into play?"), isTrue);
-      expect(bridge.isStubResponse("Fascinating point! In your opinion, how will this situation evolve over the next decade?"), isTrue);
-      expect(bridge.isStubResponse("In computer networking, IP handles addressing and TCP guarantees reliable delivery."), isFalse);
+      expect(bridge.isStubResponse('Fascinating point! In your opinion, how will this situation evolve over the next decade?'), isTrue);
+      expect(bridge.isStubResponse('In computer networking, IP handles addressing and TCP guarantees reliable delivery.'), isFalse);
     });
   });
 }

@@ -37,8 +37,6 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       int totalSessions = 0;
       double sumConf = 0.0;
       int confEntries = 0;
-      double sumGrammar = 0.0;
-      int grammarEntries = 0;
 
       final wpmList = <double>[];
       final grammarList = <double>[];
@@ -60,8 +58,6 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           confEntries++;
         }
         if (gAcc > 0) {
-          sumGrammar += gAcc;
-          grammarEntries++;
           grammarList.add(gAcc);
         }
 
